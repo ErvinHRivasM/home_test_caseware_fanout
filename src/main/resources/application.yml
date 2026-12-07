@@ -1,0 +1,35 @@
+spring:
+  profiles:
+    active: local
+
+  application:
+    name: template-publish-fanout-worker
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+
+fanout:
+  region: EU_CENTRAL
+  page-size: 10
+  max-retries: 3
+  lease-ttl-minutes: 5
+  retry:
+    base-delay-ms: 50
+    max-delay-seconds: 5
+  downstream:
+    initial-concurrency: 4
+    min-concurrency: 1
+    max-concurrency: 5
+    max-rpm: 1200
+    cb-failure-threshold: 5
+    cb-open-seconds: 10
+    call-timeout-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
