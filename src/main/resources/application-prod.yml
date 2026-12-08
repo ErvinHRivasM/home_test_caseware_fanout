@@ -1,0 +1,40 @@
+# src/main/resources/application-prod.yml
+spring:
+  threads:
+    virtual:
+      enabled: true
+
+fanout:
+  region: ${FANOUT_REGION}
+  page-size: 250
+  max-retries: 4
+  lease-ttl-minutes: 15
+  retry:
+    base-delay-ms: 1000
+    max-delay-seconds: 60
+  downstream:
+    base-url: ${LEGACY_ENGAGEMENT_SERVICE_URL}
+    initial-concurrency: 4
+    min-concurrency: 1
+    max-concurrency: 8
+    max-rpm: 30
+    cb-failure-threshold: 5
+    cb-open-seconds: 30
+    call-timeout-seconds: 120
+  aws:
+    dynamodb:
+      index-table: ${DYNAMODB_INDEX_TABLE}
+      idempotency-table: ${DYNAMODB_IDEMPOTENCY_TABLE}
+    sqs:
+      queue-url: ${SQS_EVENTS_QUEUE_URL}
+      dlq-url: ${SQS_EVENTS_DLQ_URL}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

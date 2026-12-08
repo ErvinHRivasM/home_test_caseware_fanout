@@ -1,6 +1,7 @@
 package com.caseware.fanout.ports;
 
 import com.caseware.fanout.domain.DataRegion;
+import com.caseware.fanout.domain.EngagementDecisionRecorded;
 import com.caseware.fanout.domain.EngagementMetadata;
 
 import java.util.List;
@@ -30,4 +31,6 @@ public interface EngagementIndexPort {
     boolean compareAndSwapMetadata(EngagementMetadata updatedMetadata);
 
     Optional<EngagementMetadata> findById(String engagementId);
+
+    boolean applyDecision(EngagementDecisionRecorded decision);
 }

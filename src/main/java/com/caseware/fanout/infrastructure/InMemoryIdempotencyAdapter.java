@@ -44,4 +44,9 @@ public class InMemoryIdempotencyAdapter implements IdempotencyStorePort {
     public Optional<EngagementUpdateTask> findTask(String idempotencyKey) {
         return Optional.ofNullable(tasks.get(idempotencyKey));
     }
+
+    @Override
+    public void releaseLease(String idempotencyKey) {
+        leases.remove(idempotencyKey);
+    }
 }

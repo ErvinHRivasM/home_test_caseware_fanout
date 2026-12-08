@@ -1,15 +1,12 @@
 package com.caseware.fanout.infrastructure;
 
 import com.caseware.fanout.domain.DataRegion;
+import com.caseware.fanout.domain.EngagementDecisionRecorded;
 import com.caseware.fanout.domain.EngagementMetadata;
 import com.caseware.fanout.ports.EngagementIndexPort;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class InMemoryEngagementIndexAdapter implements EngagementIndexPort {
 
@@ -22,31 +19,80 @@ public class InMemoryEngagementIndexAdapter implements EngagementIndexPort {
     @Override
     public Page findActiveByTemplateAndRegion(String templateId, DataRegion region, String cursor, int pageSize) {
         List<EngagementMetadata> matching = store.values().stream()
-                .filter(e -> e.templateId().equals(templateId) && e.region() == region)
+                .filter(m -> m.templateId().equals(templateId) && m.region() == region)
                 .sorted(Comparator.comparing(EngagementMetadata::engagementId))
                 .toList();
 
-        int startIdx = (cursor == null || cursor.isBlank()) ? 0 : Integer.parseInt(cursor);
-        if (startIdx >= matching.size()) {
+        int startIndex = 0;
+        if (cursor != null && !cursor.isBlank()) {
+            startIndex = Integer.parseInt(cursor);
+        }
+        if (startIndex >= matching.size()) {
             return new Page(List.of(), null);
         }
-
-        int endIdx = Math.min(startIdx + pageSize, matching.size());
-        String nextCursor = endIdx < matching.size() ? String.valueOf(endIdx) : null;
-        return new Page(matching.subList(startIdx, endIdx), nextCursor);
+        int endIndex = Math.min(startIndex + pageSize, matching.size());
+        String nextCursor = endIndex < matching.size() ? String.valueOf(endIndex) : null;
+        return new Page(matching.subList(startIndex, endIndex), nextCursor);
     }
 
     @Override
     public boolean compareAndSwapMetadata(EngagementMetadata updated) {
-        AtomicBoolean swapped = new AtomicBoolean(false);
-        store.compute(updated.engagementId(), (id, existing) -> {
-            if (existing == null || updated.lastAppliedSequence() >= existing.lastAppliedSequence()) {
-                swapped.set(true);
+        return store.compute(updated.engagementId(), (id, current) -> {
+            if (current == null) {
                 return updated;
             }
-            return existing;
+            if (updated.lastAppliedSequence() < current.lastAppliedSequence()) {
+                return current;
+            }
+            return updated;
+        }) == updated;
+    }
+
+    @Override
+    public boolean applyDecision(EngagementDecisionRecorded decision) {
+        final boolean[] applied = {false};
+        store.computeIfPresent(decision.engagementId(), (id, current) -> {
+            if (decision.sequenceNumber() < current.lastAppliedSequence()) {
+                return current;
+            }
+            Set<String> updatedDeclined = new HashSet<>(current.declinedVersions());
+            String newBaseVersion = current.baseVersion();
+            String newPendingVersion = current.pendingVersion();
+            String newPendingSummaryId = current.pendingSummaryId();
+            boolean newIncludesDeclined = current.includesDeclinedChanges();
+
+            if (decision.decisionType() == EngagementDecisionRecorded.DecisionType.DECLINED) {
+                updatedDeclined.add(decision.version());
+                if (decision.version().equals(current.pendingVersion())) {
+                    newPendingVersion = null;
+                    newPendingSummaryId = null;
+                    newIncludesDeclined = false;
+                }
+            } else if (decision.decisionType() == EngagementDecisionRecorded.DecisionType.ACCEPTED) {
+                newBaseVersion = decision.version();
+                updatedDeclined.remove(decision.version());
+                if (decision.version().equals(current.pendingVersion())) {
+                    newPendingVersion = null;
+                    newPendingSummaryId = null;
+                    newIncludesDeclined = false;
+                }
+            }
+
+            applied[0] = true;
+            return new EngagementMetadata(
+                    current.engagementId(),
+                    current.firmId(),
+                    current.region(),
+                    current.templateId(),
+                    newBaseVersion,
+                    newPendingVersion,
+                    newPendingSummaryId,
+                    updatedDeclined,
+                    newIncludesDeclined,
+                    decision.sequenceNumber()
+            );
         });
-        return swapped.get();
+        return applied[0];
     }
 
     @Override

@@ -21,28 +21,23 @@
 		<maven.compiler.target>21</maven.compiler.target>
 		<maven.compiler.release>21</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<aws-sdk.version>2.29.27</aws-sdk.version>
 		<start-class>com.caseware.fanout.FanoutApplication</start-class>
-<!--		<junit.version>5.10.2</junit.version>-->
-<!--		<slf4j.version>2.0.12</slf4j.version>-->
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws-sdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
-<!--		<dependency>-->
-<!--			<groupId>org.slf4j</groupId>-->
-<!--			<artifactId>slf4j-api</artifactId>-->
-<!--			<version>${slf4j.version}</version>-->
-		<!--		<dependency>-->
-		<!--			<groupId>org.slf4j</groupId>-->
-<!--		</dependency>-->
-<!--			<artifactId>slf4j-simple</artifactId>-->
-<!--			<version>${slf4j.version}</version>-->
-<!--		</dependency>-->
-<!--		<dependency>-->
-<!--			<groupId>org.junit.jupiter</groupId>-->
-<!--			<artifactId>junit-jupiter</artifactId>-->
-<!--			<version>${junit.version}</version>-->
-<!--			<scope>test</scope>-->
-<!--		</dependency>-->
-		<!-- Spring Boot Core & Web (Healthchecks / Local Trigger Endpoint) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
@@ -50,6 +45,22 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Observability / CloudWatch Metrics -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-cloudwatch2</artifactId>
+		</dependency>
+
+		<!-- AWS SDK v2 (DynamoDB & SQS for Regional Data Plane) -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>dynamodb</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>sqs</artifactId>
 		</dependency>
 
 		<!-- Testing (JUnit 5 + Mockito + Spring Boot Test) -->

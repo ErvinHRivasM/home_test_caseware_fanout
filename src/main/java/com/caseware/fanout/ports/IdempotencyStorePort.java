@@ -20,4 +20,6 @@ public interface IdempotencyStorePort {
     void saveTaskState(EngagementUpdateTask task);
 
     Optional<EngagementUpdateTask> findTask(String idempotencyKey);
+
+    void releaseLease(String idempotencyKey);
 }
